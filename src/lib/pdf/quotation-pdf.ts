@@ -1,5 +1,5 @@
 import jsPDF from "jspdf";
-import autoTable, { type CellDef } from "jspdf-autotable";
+import autoTable, { type CellInput } from "jspdf-autotable";
 import { format } from "date-fns";
 import { recalculateQuotation } from "@/lib/calculations/quotation-calculator";
 import type { AppSettings, CompanySettings } from "@/types/company";
@@ -100,7 +100,7 @@ export function generateQuotationPdf(
     amount(charge.taxableAmount),
     amount(charge.gstAmount),
   ]);
-  const summary: CellDef[] = [
+  const summary: CellInput[] = [
     {
       content: "GST AS PER LAW: TOTAL",
       colSpan: 7,
@@ -109,7 +109,7 @@ export function generateQuotationPdf(
     amount(calculatedQuotation.totalTaxableAmount),
     amount(calculatedQuotation.totalGstAmount),
   ];
-  const grandTotal: CellDef[] = [
+  const grandTotal: CellInput[] = [
     {
       content: "GRAND TOTAL (INR)",
       colSpan: 8,

@@ -80,7 +80,7 @@ export const appSettingsSchema = z.object({
   defaultCurrency: z.string().min(1),
   defaultGstRates: z.array(z.number().finite().min(0).max(100)),
   termsTemplate: z.string(),
-  pdfLogoSize: z.number().min(12).max(26).default(24),
+  pdfLogoSize: z.number().min(12).max(30).default(24),
   pdfHeaderSpacing: z.number().min(30).max(42).default(30),
   pdfFontSize: z.number().min(6).max(10).default(7.5),
   pdfHighlightColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#FEF08A"),

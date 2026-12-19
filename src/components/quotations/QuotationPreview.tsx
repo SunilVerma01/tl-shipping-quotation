@@ -21,23 +21,27 @@ export function QuotationPreview({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let active = true;
     let objectUrl: string | null = null;
     const timer = window.setTimeout(() => {
-      try {
-        objectUrl = URL.createObjectURL(
-          generateQuotationPdf(quotation, company, settings).output("blob"),
-        );
-        setUrl(objectUrl);
-        setError(null);
-      } catch (caught) {
-        setError(
-          caught instanceof Error
-            ? caught.message
-            : "PDF preview could not be created.",
-        );
-      }
+      void generateQuotationPdf(quotation, company, settings)
+        .then((doc) => {
+          if (!active) return;
+          objectUrl = URL.createObjectURL(doc.output("blob"));
+          setUrl(objectUrl);
+          setError(null);
+        })
+        .catch((caught: unknown) => {
+          if (!active) return;
+          setError(
+            caught instanceof Error
+              ? caught.message
+              : "PDF preview could not be created.",
+          );
+        });
     }, 0);
     return () => {
+      active = false;
       window.clearTimeout(timer);
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };

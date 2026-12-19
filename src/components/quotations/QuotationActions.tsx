@@ -20,6 +20,7 @@ import {
   generateQuotationPdf,
   quotationPdfFilename,
 } from "@/lib/pdf/quotation-pdf";
+import { getMissingRequiredQuotationFields } from "@/features/quotations/validations/quotation-validation";
 import { createQuotationEmailLink } from "@/lib/sharing/email";
 import { createWhatsAppLink } from "@/lib/sharing/whatsapp";
 import type { AppSettings, CompanySettings } from "@/types/company";
@@ -43,9 +44,19 @@ export function QuotationActions({
   const [email, setEmail] = useState("");
   const [working, setWorking] = useState(false);
 
-  const handleDownload = () => {
+  const ensureRequiredFields = () => {
+    const missing = getMissingRequiredQuotationFields(quotation);
+    if (missing.length === 0) return true;
+    toast.error(
+      `Complete these required fields before previewing, downloading, printing, or sending: ${missing.join(", ")}.`,
+    );
+    return false;
+  };
+
+  const handleDownload = async () => {
+    if (!ensureRequiredFields()) return;
     try {
-      downloadQuotationPdf(quotation, company, getAppSettings());
+      await downloadQuotationPdf(quotation, company, getAppSettings());
     } catch (caught) {
       toast.error(
         caught instanceof Error ? caught.message : "PDF could not be generated.",
@@ -54,6 +65,7 @@ export function QuotationActions({
   };
 
   const handlePreview = () => {
+    if (!ensureRequiredFields()) return;
     try {
       setPreviewSettings(getAppSettings());
       setPreviewOpen(true);
@@ -66,37 +78,45 @@ export function QuotationActions({
     }
   };
 
-  const handlePrint = () => {
+  const handlePrint = async () => {
+    if (!ensureRequiredFields()) return;
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) {
+      toast.error("Allow pop-ups to open the printable quotation.");
+      return;
+    }
+
+    let url: string | null = null;
     try {
-      const url = URL.createObjectURL(
-        generateQuotationPdf(quotation, company, getAppSettings()).output("blob"),
+      const doc = await generateQuotationPdf(
+        quotation,
+        company,
+        getAppSettings(),
       );
-      const printWindow = window.open(url, "_blank");
-      if (!printWindow) {
-        URL.revokeObjectURL(url);
-        toast.error("Allow pop-ups to open the printable quotation.");
-        return;
-      }
+      url = URL.createObjectURL(doc.output("blob"));
       printWindow.addEventListener(
         "load",
         () => {
           printWindow.print();
-          URL.revokeObjectURL(url);
+          if (url) URL.revokeObjectURL(url);
         },
         { once: true },
       );
+      printWindow.location.href = url;
     } catch (caught) {
+      printWindow.close();
       toast.error(
         caught instanceof Error ? caught.message : "Print preview could not be opened.",
       );
     }
   };
 
-  const handleEmail = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleEmail = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!email.trim()) return;
+    if (!ensureRequiredFields()) return;
     try {
-      downloadQuotationPdf(quotation, company, getAppSettings());
+      await downloadQuotationPdf(quotation, company, getAppSettings());
       window.location.href = createQuotationEmailLink(quotation, email.trim());
       setEmailOpen(false);
       toast.success("PDF downloaded. Attach it to the email before sending.");
@@ -108,13 +128,15 @@ export function QuotationActions({
   };
 
   const handleWhatsApp = async () => {
+    if (!ensureRequiredFields()) return;
     setWorking(true);
     try {
-      const blob = generateQuotationPdf(
+      const doc = await generateQuotationPdf(
         quotation,
         company,
         getAppSettings(),
-      ).output("blob");
+      );
+      const blob = doc.output("blob");
       const file = new File([blob], quotationPdfFilename(quotation), {
         type: "application/pdf",
       });
@@ -131,7 +153,7 @@ export function QuotationActions({
         return;
       }
 
-      downloadQuotationPdf(quotation, company, getAppSettings());
+      await downloadQuotationPdf(quotation, company, getAppSettings());
       window.open(createWhatsAppLink(quotation), "_blank", "noopener,noreferrer");
       toast.success("PDF downloaded. Attach it to your WhatsApp message.");
     } catch (caught) {
@@ -183,7 +205,9 @@ export function QuotationActions({
         <button
           type="button"
           className={buttonClass}
-          onClick={() => setEmailOpen(true)}
+          onClick={() => {
+            if (ensureRequiredFields()) setEmailOpen(true);
+          }}
           aria-label="Share by email"
         >
           <Mail size={15} />

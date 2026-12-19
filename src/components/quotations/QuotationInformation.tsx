@@ -7,14 +7,21 @@ const fieldClass =
 
 function Field({
   label,
+  required = false,
   children,
 }: {
   label: string;
+  required?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <label className="block text-xs font-medium text-slate-600">
       {label}
+      {required && (
+        <span className="ml-1 text-red-600" aria-hidden="true">
+          *
+        </span>
+      )}
       {children}
     </label>
   );
@@ -132,8 +139,9 @@ export function QuotationInformation({
             placeholder="Sales contact"
           />
         </Field>
-        <Field label="Shipper">
+        <Field label="Shipper" required>
           <input
+            required
             value={quotation.shipper}
             onChange={(event) => update({ shipper: event.target.value })}
             className={fieldClass}

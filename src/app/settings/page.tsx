@@ -56,6 +56,14 @@ export default function SettingsPage() {
   const handleSave = () => {
     if (!settings) return;
     if (
+      !Number.isFinite(settings.pdfLogoSize) ||
+      settings.pdfLogoSize < 12 ||
+      settings.pdfLogoSize > 30
+    ) {
+      toast.error("Logo width must be between 12 and 30 mm.");
+      return;
+    }
+    if (
       !settings.quotationPrefix.trim() ||
       !Number.isInteger(settings.defaultValidityDays) ||
       settings.defaultValidityDays < 1 ||
@@ -94,6 +102,28 @@ export default function SettingsPage() {
     } catch (caught) {
       toast.error(
         caught instanceof Error ? caught.message : "Settings could not be saved.",
+      );
+    }
+  };
+
+  const handleSavePdfLayout = () => {
+    if (!settings) return;
+    if (
+      !Number.isFinite(settings.pdfLogoSize) ||
+      settings.pdfLogoSize < 12 ||
+      settings.pdfLogoSize > 30
+    ) {
+      toast.error("Logo width must be between 12 and 30 mm.");
+      return;
+    }
+    try {
+      saveAppSettings(settings);
+      toast.success("PDF layout settings saved in this browser.");
+    } catch (caught) {
+      toast.error(
+        caught instanceof Error
+          ? caught.message
+          : "PDF layout settings could not be saved.",
       );
     }
   };
@@ -274,7 +304,7 @@ export default function SettingsPage() {
                   <input
                     type="number"
                     min="12"
-                    max="26"
+                    max="30"
                     step="1"
                     value={settings.pdfLogoSize}
                     onChange={(event) =>
@@ -335,6 +365,14 @@ export default function SettingsPage() {
                   />
                 </label>
               </div>
+              <button
+                type="button"
+                onClick={handleSavePdfLayout}
+                className="mt-4 inline-flex h-9 items-center gap-2 rounded-lg bg-[#153b62] px-3.5 text-sm font-semibold text-white hover:bg-[#0f2d4d]"
+              >
+                <Save size={15} />
+                Save PDF layout
+              </button>
             </div>
           )}
         </section>

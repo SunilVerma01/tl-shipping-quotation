@@ -27,6 +27,17 @@ export function ChargesTable({
     onChange(charges.map((item, itemIndex) => (itemIndex === index ? charge : item)));
   };
 
+  const removeAt = (index: number) => {
+    onChange(
+      charges
+        .filter((_, itemIndex) => itemIndex !== index)
+        .map((charge, itemIndex) => ({
+          ...charge,
+          serialNumber: itemIndex + 1,
+        })),
+    );
+  };
+
   return (
     <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
       <div className="flex flex-col gap-3 border-b border-slate-200 p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -48,25 +59,29 @@ export function ChargesTable({
       <div className="w-full overflow-hidden">
         <table className="w-full table-fixed border-collapse text-left">
           <colgroup>
-            <col style={{ width: "6%" }} />
+            <col style={{ width: "5%" }} />
             <col style={{ width: "20%" }} />
             <col style={{ width: "17%" }} />
-            <col style={{ width: "10%" }} />
-            <col style={{ width: "8%" }} />
+            <col style={{ width: "9%" }} />
             <col style={{ width: "7%" }} />
-            <col style={{ width: "16%" }} />
-            <col style={{ width: "16%" }} />
+            <col style={{ width: "7%" }} />
+            <col style={{ width: "14%" }} />
+            <col style={{ width: "14%" }} />
+            <col style={{ width: "7%" }} />
           </colgroup>
           <thead className="bg-slate-50">
             <tr className="border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
               <th className="px-3 py-3 text-center">S.No.</th>
-              <th className="px-3 py-3">Particular</th>
+              <th className="px-3 py-3 text-left">Particular</th>
               <th className="px-3 py-3 text-right">Based On</th>
               <th className="px-3 py-3 text-right">Ex. Rate</th>
               <th className="px-3 py-3 text-right">Qty.</th>
               <th className="px-3 py-3 text-right">GST %</th>
               <th className="px-3 py-3 text-right">Taxable Amount (INR)</th>
               <th className="px-3 py-3 text-right">GST Amount (INR)</th>
+              <th className="px-1 py-3 text-center">
+                <span className="sr-only">Actions</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -76,12 +91,13 @@ export function ChargesTable({
                 charge={charge}
                 currencies={currencies}
                 onChange={(updated) => updateAt(index, updated)}
+                onRemove={() => removeAt(index)}
               />
             ))}
             {charges.length === 0 && (
               <tr>
                 <td
-                  colSpan={8}
+                  colSpan={9}
                   className="px-4 py-10 text-center text-sm text-slate-500"
                 >
                   No charges yet. Add a row to start calculating your quotation.
@@ -107,6 +123,7 @@ export function ChargesTable({
                   charges.reduce((total, charge) => total + charge.gstAmount, 0),
                 )}
               </td>
+              <td />
             </tr>
           </tfoot>
         </table>

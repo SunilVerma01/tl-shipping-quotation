@@ -11,14 +11,21 @@ const fieldClass =
 
 function Field({
   label,
+  required = false,
   children,
 }: {
   label: string;
+  required?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <label className="block text-xs font-medium text-slate-600">
       {label}
+      {required && (
+        <span className="ml-1 text-red-600" aria-hidden="true">
+          *
+        </span>
+      )}
       {children}
     </label>
   );
@@ -58,6 +65,9 @@ export function ShipmentInformation({
               <div className="mb-2 flex items-center justify-between">
                 <p className="text-xs font-medium text-slate-600">
                   Container types and quantities
+                  <span className="ml-1 text-red-600" aria-hidden="true">
+                    *
+                  </span>
                 </p>
                 <button
                   type="button"
@@ -82,8 +92,9 @@ export function ShipmentInformation({
               ) : (
                 <div className="space-y-2">
                   {shipment.containers.map((container, index) => (
-                    <div className="flex gap-2" key={`${index}-${container.type}`}>
+                    <div className="flex gap-2" key={index}>
                       <input
+                        required
                         value={container.type}
                         onChange={(event) =>
                           update({
@@ -100,7 +111,8 @@ export function ShipmentInformation({
                       />
                       <input
                         type="number"
-                        min="0"
+                        required
+                        min="1"
                         step="1"
                         value={container.quantity}
                         onChange={(event) =>
@@ -138,10 +150,11 @@ export function ShipmentInformation({
                 </div>
               )}
             </div>
-            <Field label="Gross weight">
+            <Field label="Gross weight" required>
               <input
                 type="number"
-                min="0"
+                required
+                min="0.01"
                 step="any"
                 value={shipment.grossWeight ?? ""}
                 onChange={(event) =>
@@ -161,14 +174,6 @@ export function ShipmentInformation({
                 <option>MT</option>
                 <option>LBS</option>
               </select>
-            </Field>
-            <Field label="Shipping line">
-              <input
-                value={shipment.shippingLine}
-                onChange={(event) => update({ shippingLine: event.target.value })}
-                className={fieldClass}
-                placeholder="Shipping line"
-              />
             </Field>
           </>
         ) : null}
@@ -195,11 +200,12 @@ export function ShipmentInformation({
                 placeholder="Pallets, cartons…"
               />
             </Field>
-            <Field label="Gross weight">
+            <Field label="Gross weight" required>
               <div className="flex gap-2">
                 <input
                   type="number"
-                  min="0"
+                  required
+                  min="0.01"
                   step="any"
                   value={shipment.grossWeight ?? ""}
                   onChange={(event) =>
@@ -282,10 +288,11 @@ export function ShipmentInformation({
                 className={fieldClass}
               />
             </Field>
-            <Field label="Gross weight">
+            <Field label="Gross weight" required>
               <input
                 type="number"
-                min="0"
+                required
+                min="0.01"
                 step="any"
                 value={shipment.grossWeight ?? ""}
                 onChange={(event) =>
@@ -332,6 +339,15 @@ export function ShipmentInformation({
 
         {quotation.shipmentType !== "AIR" && (
           <>
+            <Field label="Shipping line" required>
+              <input
+                required
+                value={shipment.shippingLine}
+                onChange={(event) => update({ shippingLine: event.target.value })}
+                className={fieldClass}
+                placeholder="Shipping line"
+              />
+            </Field>
             <Field label="Vessel name / information">
               <input
                 value={shipment.vessel}
@@ -339,30 +355,34 @@ export function ShipmentInformation({
                 className={fieldClass}
               />
             </Field>
-            <Field label="Vessel date">
+            <Field label="Vessel date" required>
               <input
                 type="date"
+                required
                 value={shipment.vesselDate}
                 onChange={(event) => update({ vesselDate: event.target.value })}
                 className={fieldClass}
               />
             </Field>
-            <Field label="Port of receipt (POR)">
+            <Field label="Port of receipt (POR)" required>
               <input
+                required
                 value={shipment.por}
                 onChange={(event) => update({ por: event.target.value })}
                 className={fieldClass}
               />
             </Field>
-            <Field label="Port of loading (POL)">
+            <Field label="Port of loading (POL)" required>
               <input
+                required
                 value={shipment.pol}
                 onChange={(event) => update({ pol: event.target.value })}
                 className={fieldClass}
               />
             </Field>
-            <Field label="Port of discharge (POD)">
+            <Field label="Port of discharge (POD)" required>
               <input
+                required
                 value={shipment.pod}
                 onChange={(event) => update({ pod: event.target.value })}
                 className={fieldClass}

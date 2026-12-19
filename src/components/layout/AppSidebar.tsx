@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import Image from "next/image";
 import {
   ArrowLeftRight,
   FileText,
@@ -24,17 +25,16 @@ export function AppSidebar() {
 
   return (
     <aside className="sticky top-0 hidden h-screen w-64 shrink-0 overflow-y-auto border-r border-slate-200 bg-white lg:flex lg:flex-col">
-      <Link href="/dashboard" className="flex h-[76px] items-center gap-3 px-6">
-        <span className="flex size-10 items-center justify-center rounded-xl bg-[#102e50] text-orange-300">
-          <Ship size={21} strokeWidth={2.2} />
-        </span>
-        <span>
-          <span className="block text-sm font-bold tracking-wide text-slate-900">
-            TEAM LEADER
-          </span>
-          <span className="mt-0.5 block text-[10px] font-medium uppercase tracking-[0.18em] text-slate-500">
-            Logistics workspace
-          </span>
+      <Link href="/dashboard" className="flex h-[76px] items-center gap-3 px-5">
+        <Image
+          src="/logo.png"
+          alt="Team Leader Logistics Pvt. Ltd."
+          width={500}
+          height={500}
+          className="h-12 w-[88px] shrink-0 object-cover"
+        />
+        <span className="min-w-0 text-[10px] font-semibold uppercase leading-4 tracking-[0.1em] text-slate-500">
+          Quotations Builder
         </span>
       </Link>
 

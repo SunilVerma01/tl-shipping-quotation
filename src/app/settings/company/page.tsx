@@ -57,7 +57,7 @@ export default function CompanySettingsPage() {
 
   const handleImage = async (
     event: React.ChangeEvent<HTMLInputElement>,
-    field: "logo" | "signature" | "companyStamp",
+    field: "signature" | "companyStamp",
   ) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -93,7 +93,7 @@ export default function CompanySettingsPage() {
 
   const imageField = (
     title: string,
-    field: "logo" | "signature" | "companyStamp",
+    field: "signature" | "companyStamp",
   ) => (
     <div>
       <p className="text-xs font-medium text-slate-600">{title}</p>
@@ -142,7 +142,7 @@ export default function CompanySettingsPage() {
       <PageHeader
         eyebrow="Branding"
         title="Company profile"
-        description="These details are applied to the header and footer of every generated quotation PDF."
+        description="Company details are applied to quotation PDFs. The Team Leader logo is included automatically."
         actions={
           <button
             type="button"
@@ -244,7 +244,6 @@ export default function CompanySettingsPage() {
                   placeholder="https://"
                 />
               </label>
-              <div>{imageField("Company logo", "logo")}</div>
             </div>
           </section>
 

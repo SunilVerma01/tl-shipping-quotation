@@ -1,5 +1,5 @@
 import jsPDF from "jspdf";
-import autoTable, { type CellInput } from "jspdf-autotable";
+import autoTable from "jspdf-autotable";
 import { format } from "date-fns";
 import { recalculateQuotation } from "@/lib/calculations/quotation-calculator";
 import type { AppSettings, CompanySettings } from "@/types/company";
@@ -26,32 +26,134 @@ function hexToRgb(hex: string): [number, number, number] {
   ];
 }
 
+interface PdfLogo {
+  dataUrl: string;
+  width: number;
+  height: number;
+}
+
+let pdfLogoPromise: Promise<PdfLogo> | null = null;
+
+function loadPdfLogo(): Promise<PdfLogo> {
+  if (!pdfLogoPromise) {
+    pdfLogoPromise = (async () => {
+      const response = await fetch("/logo.png");
+      if (!response.ok) {
+        throw new Error("The Team Leader logo could not be loaded.");
+      }
+
+      const imageUrl = URL.createObjectURL(await response.blob());
+      try {
+        const image = new Image();
+        await new Promise<void>((resolve, reject) => {
+          image.onload = () => resolve();
+          image.onerror = () =>
+            reject(new Error("The Team Leader logo could not be loaded."));
+          image.src = imageUrl;
+        });
+
+        const canvas = document.createElement("canvas");
+        canvas.width = image.naturalWidth;
+        canvas.height = image.naturalHeight;
+        const context = canvas.getContext("2d");
+        if (!context) {
+          throw new Error("The Team Leader logo could not be prepared for PDF.");
+        }
+        context.drawImage(image, 0, 0);
+
+        const pixels = context.getImageData(
+          0,
+          0,
+          canvas.width,
+          canvas.height,
+        ).data;
+        let left = canvas.width;
+        let top = canvas.height;
+        let right = -1;
+        let bottom = -1;
+        for (let y = 0; y < canvas.height; y += 1) {
+          for (let x = 0; x < canvas.width; x += 1) {
+            if (pixels[(y * canvas.width + x) * 4 + 3] === 0) continue;
+            left = Math.min(left, x);
+            top = Math.min(top, y);
+            right = Math.max(right, x);
+            bottom = Math.max(bottom, y);
+          }
+        }
+        if (right < left || bottom < top) {
+          throw new Error("The Team Leader logo is empty.");
+        }
+
+        const width = right - left + 1;
+        const height = bottom - top + 1;
+        const croppedCanvas = document.createElement("canvas");
+        croppedCanvas.width = width;
+        croppedCanvas.height = height;
+        const croppedContext = croppedCanvas.getContext("2d");
+        if (!croppedContext) {
+          throw new Error("The Team Leader logo could not be prepared for PDF.");
+        }
+        croppedContext.drawImage(
+          canvas,
+          left,
+          top,
+          width,
+          height,
+          0,
+          0,
+          width,
+          height,
+        );
+        return {
+          dataUrl: croppedCanvas.toDataURL("image/png"),
+          width,
+          height,
+        };
+      } finally {
+        URL.revokeObjectURL(imageUrl);
+      }
+    })().catch((error: unknown) => {
+      pdfLogoPromise = null;
+      throw error;
+    });
+  }
+  return pdfLogoPromise;
+}
+
 function drawHeader(
   doc: jsPDF,
   quotation: Quotation,
   company: CompanySettings,
   settings: AppSettings,
+  logo: PdfLogo,
 ): void {
   const pageWidth = doc.internal.pageSize.getWidth();
-  const logoHeight = settings.pdfLogoSize * 0.75;
-  if (company.logo) {
-    const format = company.logo.startsWith("data:image/jpeg") ? "JPEG" : "PNG";
-    doc.addImage(
-      company.logo,
-      format,
-      10,
-      8,
-      settings.pdfLogoSize,
-      logoHeight,
-      undefined,
-      "FAST",
-    );
-  }
+  const leftMargin = 10;
+  const rightMargin = 10;
+  const contactColumnWidth = 64;
+  const logoHeight = settings.pdfLogoSize * (logo.height / logo.width);
+  doc.addImage(
+    logo.dataUrl,
+    "PNG",
+    leftMargin,
+    8,
+    settings.pdfLogoSize,
+    logoHeight,
+    undefined,
+    "FAST",
+  );
 
-  const textStart = company.logo ? 15 + settings.pdfLogoSize : 10;
+  const textStart = leftMargin + settings.pdfLogoSize + 3;
+  const contactStart = pageWidth - rightMargin - contactColumnWidth;
+  const companyTextWidth = contactStart - textStart - 4;
   doc.setFont("helvetica", "bold");
   doc.setFontSize(13);
-  doc.text(company.companyName || "TEAM LEADER LOGISTICS PVT LTD", textStart, 13);
+  doc.text(
+    company.companyName || "TEAM LEADER LOGISTICS PVT LTD",
+    textStart,
+    8,
+    { baseline: "top", maxWidth: companyTextWidth },
+  );
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
   const address = [
@@ -59,18 +161,26 @@ function drawHeader(
     company.addressLine2,
     [company.city, company.pinCode].filter(Boolean).join(" "),
   ].filter(Boolean);
-  doc.text(address, textStart, 18);
+  doc.text(address, textStart, 14, {
+    baseline: "top",
+    maxWidth: companyTextWidth,
+  });
   doc.text(
     [`Mb: ${company.mobile}`, `Email: ${company.email}`, company.website].filter(
       Boolean,
     ),
-    pageWidth - 10,
-    18,
-    { align: "right" },
+    pageWidth - rightMargin,
+    8,
+    { align: "right", baseline: "top", maxWidth: contactColumnWidth },
   );
 
   doc.setDrawColor(31, 51, 74);
-  doc.line(10, settings.pdfHeaderSpacing, pageWidth - 10, settings.pdfHeaderSpacing);
+  doc.line(
+    leftMargin,
+    settings.pdfHeaderSpacing,
+    pageWidth - rightMargin,
+    settings.pdfHeaderSpacing,
+  );
   doc.setFont("helvetica", "bold");
   doc.setFontSize(11);
   doc.text(
@@ -81,11 +191,12 @@ function drawHeader(
   );
 }
 
-export function generateQuotationPdf(
+export async function generateQuotationPdf(
   quotation: Quotation,
   company: CompanySettings,
   settings: AppSettings,
-): jsPDF {
+): Promise<jsPDF> {
+  const logo = await loadPdfLogo();
   const doc = new jsPDF("portrait", "mm", "a4");
   const pageWidth = doc.internal.pageSize.getWidth();
   const calculatedQuotation = recalculateQuotation(quotation);
@@ -100,24 +211,6 @@ export function generateQuotationPdf(
     amount(charge.taxableAmount),
     amount(charge.gstAmount),
   ]);
-  const summary: CellInput[] = [
-    {
-      content: "GST AS PER LAW: TOTAL",
-      colSpan: 7,
-      styles: { halign: "right" },
-    },
-    amount(calculatedQuotation.totalTaxableAmount),
-    amount(calculatedQuotation.totalGstAmount),
-  ];
-  const grandTotal: CellInput[] = [
-    {
-      content: "GRAND TOTAL (INR)",
-      colSpan: 8,
-      styles: { halign: "right" },
-    },
-    amount(calculatedQuotation.grandTotal),
-  ];
-
   const containerSummary = quotation.shipment.containers
     .map((container) => `${container.type} × ${container.quantity}`)
     .filter(Boolean)
@@ -257,38 +350,12 @@ export function generateQuotationPdf(
       }
     },
     didDrawPage() {
-      drawHeader(doc, quotation, company, settings);
+      drawHeader(doc, quotation, company, settings, logo);
     },
   });
 
   const tableDoc = doc as jsPDF & { lastAutoTable?: { finalY: number } };
-  let chargesStartY = (tableDoc.lastAutoTable?.finalY ?? pageTop) + 4;
-
-  if (quotation.notes) {
-    autoTable(doc, {
-      startY: chargesStartY,
-      body: [[{ content: "Notes" }, quotation.notes]],
-      theme: "grid",
-      margin: { top: pageTop, right: 10, bottom: 30, left: 10 },
-      styles: {
-        font: "helvetica",
-        fontSize: settings.pdfFontSize,
-        cellPadding: 2,
-        textColor: [30, 41, 59],
-        lineColor: [203, 213, 225],
-        lineWidth: 0.15,
-        overflow: "linebreak",
-      },
-      columnStyles: {
-        0: { cellWidth: 24, fontStyle: "bold", fillColor: [241, 245, 249] },
-        1: { cellWidth: "auto" },
-      },
-      didDrawPage() {
-        drawHeader(doc, quotation, company, settings);
-      },
-    });
-    chargesStartY = (tableDoc.lastAutoTable?.finalY ?? chargesStartY) + 4;
-  }
+  const chargesStartY = (tableDoc.lastAutoTable?.finalY ?? pageTop) + 4;
 
   autoTable(doc, {
     startY: chargesStartY,
@@ -306,8 +373,6 @@ export function generateQuotationPdf(
       ],
     ],
     body: rows,
-    foot: [summary, grandTotal],
-    showFoot: "lastPage",
     theme: "grid",
     margin: {
       top: settings.pdfHeaderSpacing + 30,
@@ -329,14 +394,9 @@ export function generateQuotationPdf(
       textColor: [15, 23, 42],
       fontStyle: "bold",
     },
-    footStyles: {
-      fillColor: [248, 250, 252],
-      textColor: [15, 23, 42],
-      fontStyle: "bold",
-    },
     columnStyles: {
       0: { cellWidth: 8, halign: "center" },
-      1: { cellWidth: "auto" },
+      1: { cellWidth: "auto", halign: "left" },
       2: { cellWidth: 24, halign: "right" },
       3: { cellWidth: 20, halign: "center" },
       4: { cellWidth: 14, halign: "right" },
@@ -350,14 +410,86 @@ export function generateQuotationPdf(
       7: { cellWidth: 26, halign: "right" },
       8: { cellWidth: 26, halign: "right" },
     },
-    didParseCell(data) {
-      if (data.section === "foot" && data.row.index === 1) {
-        data.cell.styles.fillColor = hexToRgb(settings.pdfHighlightColor);
-        data.cell.styles.fontStyle = "bold";
-      }
+    didDrawPage() {
+      drawHeader(doc, quotation, company, settings, logo);
+    },
+  });
+
+  const notesAndTerms = [
+    `NOTES\n${quotation.notes.trim() || "—"}`,
+    `TERMS & CONDITIONS\n${quotation.terms.trim() || "—"}`,
+  ].join("\n\n");
+  autoTable(doc, {
+    startY: (tableDoc.lastAutoTable?.finalY ?? chargesStartY) + 4,
+    body: [
+      [
+        {
+          content: notesAndTerms,
+          rowSpan: 3,
+          styles: {
+            valign: "top",
+            cellPadding: 3,
+            textColor: [30, 41, 59],
+          },
+        },
+        {
+          content: "TOTAL TAXABLE AMOUNT (INR)",
+          styles: { fontStyle: "bold", halign: "left" },
+        },
+        {
+          content: amount(calculatedQuotation.totalTaxableAmount),
+          styles: { halign: "right" },
+        },
+      ],
+      [
+        {
+          content: "GST AS PER LAW: TOTAL",
+          styles: { fontStyle: "bold", halign: "left" },
+        },
+        {
+          content: amount(calculatedQuotation.totalGstAmount),
+          styles: { halign: "right" },
+        },
+      ],
+      [
+        {
+          content: "GRAND TOTAL (INR)",
+          styles: {
+            fillColor: hexToRgb(settings.pdfHighlightColor),
+            fontStyle: "bold",
+            halign: "left",
+          },
+        },
+        {
+          content: amount(calculatedQuotation.grandTotal),
+          styles: {
+            fillColor: hexToRgb(settings.pdfHighlightColor),
+            fontStyle: "bold",
+            halign: "right",
+          },
+        },
+      ],
+    ],
+    theme: "grid",
+    rowPageBreak: "avoid",
+    margin: { top: pageTop, right: 10, bottom: 30, left: 10 },
+    styles: {
+      font: "helvetica",
+      fontSize: settings.pdfFontSize,
+      cellPadding: 2,
+      textColor: [30, 41, 59],
+      lineColor: [203, 213, 225],
+      lineWidth: 0.15,
+      overflow: "linebreak",
+      valign: "middle",
+    },
+    columnStyles: {
+      0: { cellWidth: 104, valign: "top" },
+      1: { cellWidth: 56 },
+      2: { cellWidth: 30 },
     },
     didDrawPage() {
-      drawHeader(doc, quotation, company, settings);
+      drawHeader(doc, quotation, company, settings, logo);
     },
   });
 
@@ -423,20 +555,20 @@ export function quotationPdfFilename(quotation: Quotation): string {
   return `${quotation.quotationNumber.replace(/[\\/]/g, "_")}_${quotation.quotationType}.pdf`;
 }
 
-export function downloadQuotationPdf(
+export async function downloadQuotationPdf(
   quotation: Quotation,
   company: CompanySettings,
   settings: AppSettings,
-): void {
-  generateQuotationPdf(quotation, company, settings).save(
-    quotationPdfFilename(quotation),
-  );
+): Promise<void> {
+  const doc = await generateQuotationPdf(quotation, company, settings);
+  doc.save(quotationPdfFilename(quotation));
 }
 
-export function quotationPdfBlob(
+export async function quotationPdfBlob(
   quotation: Quotation,
   company: CompanySettings,
   settings: AppSettings,
-): Blob {
-  return generateQuotationPdf(quotation, company, settings).output("blob");
+): Promise<Blob> {
+  const doc = await generateQuotationPdf(quotation, company, settings);
+  return doc.output("blob");
 }

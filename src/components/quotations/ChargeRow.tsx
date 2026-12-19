@@ -2,11 +2,13 @@
 
 import type { Charge } from "@/types/quotation";
 import type { CurrencyOption } from "@/types/company";
+import { Trash2 } from "lucide-react";
 
 interface ChargeRowProps {
   charge: Charge;
   currencies: CurrencyOption[];
   onChange: (charge: Charge) => void;
+  onRemove: () => void;
 }
 
 function numberValue(value: string): number {
@@ -15,12 +17,13 @@ function numberValue(value: string): number {
 }
 
 const inputClass =
-  "h-9 w-full min-w-0 rounded-md border border-slate-200 bg-white px-2 text-right text-sm text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
+  "h-9 w-full min-w-0 rounded-md border border-slate-200 bg-white px-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
 
 export function ChargeRow({
   charge,
   currencies,
   onChange,
+  onRemove,
 }: ChargeRowProps) {
   const update = (patch: Partial<Charge>) => onChange({ ...charge, ...patch });
 
@@ -49,7 +52,7 @@ export function ChargeRow({
             onChange={(event) =>
               update({ basedOn: numberValue(event.target.value) })
             }
-            className={`${inputClass} min-w-0 flex-1`}
+            className={`${inputClass} min-w-0 flex-1 text-right`}
             aria-label={`Based on amount for charge ${charge.serialNumber}`}
           />
           <select
@@ -83,7 +86,7 @@ export function ChargeRow({
           onChange={(event) =>
             update({ exchangeRate: numberValue(event.target.value) })
           }
-          className={`${inputClass} min-w-0`}
+          className={`${inputClass} min-w-0 text-right`}
           aria-label={`Exchange rate for charge ${charge.serialNumber}`}
         />
       </td>
@@ -96,7 +99,7 @@ export function ChargeRow({
           onChange={(event) =>
             update({ quantity: numberValue(event.target.value) })
           }
-          className={`${inputClass} min-w-0`}
+          className={`${inputClass} min-w-0 text-right`}
           aria-label={`Quantity for charge ${charge.serialNumber}`}
         />
       </td>
@@ -113,7 +116,7 @@ export function ChargeRow({
               gstPercentage: Math.min(100, numberValue(event.target.value)),
             })
           }
-          className={`${inputClass} min-w-0`}
+          className={`${inputClass} min-w-0 text-right`}
           aria-label={`GST percentage for charge ${charge.serialNumber}`}
         />
       </td>
@@ -128,6 +131,17 @@ export function ChargeRow({
           minimumFractionDigits: 2,
           maximumFractionDigits: 2,
         })}
+      </td>
+      <td className="px-1 py-2 text-center">
+        <button
+          type="button"
+          onClick={onRemove}
+          className="inline-flex size-8 items-center justify-center rounded-md text-slate-400 hover:bg-red-50 hover:text-red-600"
+          aria-label={`Remove charge ${charge.serialNumber}`}
+          title={`Remove charge ${charge.serialNumber}`}
+        >
+          <Trash2 size={15} />
+        </button>
       </td>
     </tr>
   );

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Plus, Ship } from "lucide-react";
+import Image from "next/image";
+import { Plus } from "lucide-react";
 
 const pageTitles: Record<string, string> = {
   "/dashboard": "Overview",
@@ -27,9 +28,13 @@ export function AppHeader() {
     <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
       <div className="flex h-[76px] items-center justify-between px-4 sm:px-7">
         <div className="flex items-center gap-3">
-          <span className="flex size-9 items-center justify-center rounded-lg bg-[#102e50] text-orange-300 lg:hidden">
-            <Ship size={19} />
-          </span>
+          <Image
+            src="/logo.png"
+            alt="Team Leader"
+            width={500}
+            height={500}
+            className="h-11 w-20 shrink-0 object-contain lg:hidden"
+          />
           <div>
             <p className="text-sm font-semibold text-slate-900">{title}</p>
             <p className="hidden text-xs text-slate-500 sm:block">
@@ -51,7 +56,7 @@ export function AppHeader() {
           </Link>
         </div>
       </div>
-      <nav className="flex gap-1 overflow-x-auto border-t border-slate-100 px-3 py-2 lg:hidden">
+      <nav className="grid grid-cols-4 gap-1 border-t border-slate-100 px-2 py-2 lg:hidden">
         {[
           ["Dashboard", "/dashboard"],
           ["Quotations", "/quotations"],
@@ -61,7 +66,7 @@ export function AppHeader() {
           <Link
             key={href}
             href={href}
-            className={`shrink-0 rounded-md px-3 py-1.5 text-xs font-medium ${
+            className={`min-w-0 truncate rounded-md px-1 py-1.5 text-center text-xs font-medium ${
               pathname === href
                 ? "bg-blue-50 text-[#153b62]"
                 : "text-slate-500 hover:bg-slate-50"

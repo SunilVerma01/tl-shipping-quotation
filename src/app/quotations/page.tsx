@@ -190,9 +190,9 @@ export default function QuotationsPage() {
         </div>
       )}
 
-      <section className="mb-5 rounded-xl border border-slate-200 bg-white p-4">
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-6">
-          <label className="relative md:col-span-2 xl:col-span-2">
+      <section className="mb-5 rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
+          <label className="relative sm:col-span-2 xl:col-span-2">
             <Search
               size={16}
               className="absolute left-3 top-3 text-slate-400"
@@ -208,7 +208,7 @@ export default function QuotationsPage() {
           <select
             value={category}
             onChange={(event) => setCategory(event.target.value)}
-            className={fieldClass}
+            className={`${fieldClass} w-full min-w-0`}
             aria-label="Filter by quotation category"
           >
             <option value="ALL">All categories</option>
@@ -218,7 +218,7 @@ export default function QuotationsPage() {
           <select
             value={shipment}
             onChange={(event) => setShipment(event.target.value)}
-            className={fieldClass}
+            className={`${fieldClass} w-full min-w-0`}
             aria-label="Filter by shipment type"
           >
             <option value="ALL">All shipments</option>
@@ -230,7 +230,7 @@ export default function QuotationsPage() {
           <select
             value={status}
             onChange={(event) => setStatus(event.target.value)}
-            className={fieldClass}
+            className={`${fieldClass} w-full min-w-0`}
             aria-label="Filter by status"
           >
             <option value="ALL">All statuses</option>
@@ -240,23 +240,30 @@ export default function QuotationsPage() {
             <option value="REJECTED">Rejected</option>
             <option value="EXPIRED">Expired</option>
           </select>
-          <div className="flex items-center gap-2 md:col-span-2 xl:col-span-6">
-            <span className="text-xs font-medium text-slate-500">Date range</span>
-            <input
-              type="date"
-              value={dateFrom}
-              onChange={(event) => setDateFrom(event.target.value)}
-              className={fieldClass}
-              aria-label="Start date"
-            />
-            <span className="text-xs text-slate-400">to</span>
-            <input
-              type="date"
-              value={dateTo}
-              onChange={(event) => setDateTo(event.target.value)}
-              className={fieldClass}
-              aria-label="End date"
-            />
+          <div className="grid min-w-0 grid-cols-2 gap-2 sm:col-span-2 xl:col-span-6">
+            <span className="col-span-2 text-xs font-medium text-slate-500">
+              Date range
+            </span>
+            <label className="min-w-0 text-xs text-slate-500">
+              From
+              <input
+                type="date"
+                value={dateFrom}
+                onChange={(event) => setDateFrom(event.target.value)}
+                className={`${fieldClass} mt-1 w-full min-w-0`}
+                aria-label="Start date"
+              />
+            </label>
+            <label className="min-w-0 text-xs text-slate-500">
+              To
+              <input
+                type="date"
+                value={dateTo}
+                onChange={(event) => setDateTo(event.target.value)}
+                className={`${fieldClass} mt-1 w-full min-w-0`}
+                aria-label="End date"
+              />
+            </label>
             <button
               type="button"
               onClick={() => {
@@ -267,7 +274,7 @@ export default function QuotationsPage() {
                 setDateFrom("");
                 setDateTo("");
               }}
-              className="ml-auto whitespace-nowrap text-xs font-semibold text-blue-700 hover:underline"
+              className="col-span-2 justify-self-end whitespace-nowrap text-xs font-semibold text-blue-700 hover:underline"
             >
               Clear filters
             </button>

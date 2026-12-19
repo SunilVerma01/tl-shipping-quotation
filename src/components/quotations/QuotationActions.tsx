@@ -235,10 +235,10 @@ export function QuotationActions({
       </div>
 
       {emailOpen && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/50 p-4">
+        <div className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-slate-950/50 p-3 sm:p-4">
           <form
             onSubmit={handleEmail}
-            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+            className="max-h-[calc(100vh-24px)] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl sm:p-6"
           >
             <h2 className="text-lg font-semibold text-slate-900">
               Share by email

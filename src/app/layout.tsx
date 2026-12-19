@@ -28,7 +28,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         <AppLayout>{children}</AppLayout>
-        <Toaster position="top-right" richColors />
+        <Toaster
+          position="top-center"
+          richColors
+          offset={12}
+          mobileOffset={12}
+          toastOptions={{
+            classNames: {
+              toast:
+                "!w-[calc(100vw-24px)] !max-w-md !whitespace-normal !break-words",
+            },
+          }}
+        />
       </body>
     </html>
   );

@@ -92,7 +92,7 @@ export function ShipmentInformation({
               ) : (
                 <div className="space-y-2">
                   {shipment.containers.map((container, index) => (
-                    <div className="flex gap-2" key={index}>
+                    <div className="grid gap-2 sm:flex" key={index}>
                       <input
                         required
                         value={container.type}
@@ -127,7 +127,7 @@ export function ShipmentInformation({
                             ),
                           })
                         }
-                        className={`${fieldClass} max-w-28`}
+                        className={`${fieldClass} sm:max-w-28`}
                         placeholder="Qty"
                         aria-label={`Container quantity ${index + 1}`}
                       />
@@ -140,7 +140,7 @@ export function ShipmentInformation({
                             ),
                           })
                         }
-                        className="my-1 rounded-lg px-3 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                        className="my-1 h-10 rounded-lg px-3 text-slate-400 hover:bg-red-50 hover:text-red-600 sm:h-auto"
                         aria-label={`Remove container ${index + 1}`}
                       >
                         <Trash2 size={16} />

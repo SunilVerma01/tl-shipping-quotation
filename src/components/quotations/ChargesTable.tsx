@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { ChargeRow } from "@/components/quotations/ChargeRow";
 import { formatINR } from "@/lib/calculations/quotation-calculator";
 import type { CurrencyOption } from "@/types/company";
@@ -38,6 +38,14 @@ export function ChargesTable({
     );
   };
 
+  const numberValue = (value: string) => {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+  };
+
+  const inputClass =
+    "h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
+
   return (
     <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
       <div className="flex flex-col gap-3 border-b border-slate-200 p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -56,7 +64,7 @@ export function ChargesTable({
           Add charge
         </button>
       </div>
-      <div className="w-full overflow-hidden">
+      <div className="hidden w-full overflow-hidden md:block">
         <table className="w-full table-fixed border-collapse text-left">
           <colgroup>
             <col style={{ width: "5%" }} />
@@ -127,6 +135,154 @@ export function ChargesTable({
             </tr>
           </tfoot>
         </table>
+      </div>
+      <div className="space-y-3 p-3 md:hidden">
+        {charges.map((charge, index) => (
+          <section
+            key={charge.id}
+            className="rounded-xl border border-slate-200 bg-slate-50/60 p-3"
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Charge {index + 1}
+              </span>
+              <button
+                type="button"
+                onClick={() => removeAt(index)}
+                className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs font-medium text-red-600 hover:bg-red-50"
+                aria-label={`Remove charge ${index + 1}`}
+              >
+                <Trash2 size={14} />
+                Delete
+              </button>
+            </div>
+            <label className="block text-xs font-medium text-slate-600">
+              Particular
+              <input
+                list="charge-suggestions"
+                value={charge.particular}
+                onChange={(event) =>
+                  updateAt(index, { ...charge, particular: event.target.value })
+                }
+                className={`${inputClass} mt-1.5`}
+                placeholder="Charge description"
+              />
+            </label>
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              <label className="text-xs font-medium text-slate-600">
+                Based On
+                <input
+                  type="number"
+                  min="0"
+                  step="any"
+                  value={charge.basedOn}
+                  onChange={(event) =>
+                    updateAt(index, {
+                      ...charge,
+                      basedOn: numberValue(event.target.value),
+                    })
+                  }
+                  className={`${inputClass} mt-1.5`}
+                />
+              </label>
+              <label className="text-xs font-medium text-slate-600">
+                Currency
+                <select
+                  value={charge.currency}
+                  onChange={(event) => {
+                    const currency = currencies.find(
+                      (item) => item.code === event.target.value,
+                    );
+                    updateAt(index, {
+                      ...charge,
+                      currency: event.target.value,
+                      exchangeRate: currency?.exchangeRate ?? charge.exchangeRate,
+                    });
+                  }}
+                  className={`${inputClass} mt-1.5`}
+                >
+                  {currencies.map((currency) => (
+                    <option key={currency.code} value={currency.code}>
+                      {currency.code}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-xs font-medium text-slate-600">
+                Exchange Rate
+                <input
+                  type="number"
+                  min="0"
+                  step="any"
+                  value={charge.exchangeRate}
+                  onChange={(event) =>
+                    updateAt(index, {
+                      ...charge,
+                      exchangeRate: numberValue(event.target.value),
+                    })
+                  }
+                  className={`${inputClass} mt-1.5`}
+                />
+              </label>
+              <label className="text-xs font-medium text-slate-600">
+                Quantity
+                <input
+                  type="number"
+                  min="0"
+                  step="any"
+                  value={charge.quantity}
+                  onChange={(event) =>
+                    updateAt(index, {
+                      ...charge,
+                      quantity: numberValue(event.target.value),
+                    })
+                  }
+                  className={`${inputClass} mt-1.5`}
+                />
+              </label>
+              <label className="text-xs font-medium text-slate-600">
+                GST %
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="any"
+                  list="gst-rates"
+                  value={charge.gstPercentage}
+                  onChange={(event) =>
+                    updateAt(index, {
+                      ...charge,
+                      gstPercentage: Math.min(
+                        100,
+                        numberValue(event.target.value),
+                      ),
+                    })
+                  }
+                  className={`${inputClass} mt-1.5`}
+                />
+              </label>
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-3 text-xs text-slate-600">
+              <div>
+                <span className="block">Taxable (INR)</span>
+                <span className="mt-1 block font-semibold text-slate-900">
+                  {formatINR(charge.taxableAmount)}
+                </span>
+              </div>
+              <div>
+                <span className="block">GST (INR)</span>
+                <span className="mt-1 block font-semibold text-slate-900">
+                  {formatINR(charge.gstAmount)}
+                </span>
+              </div>
+            </div>
+          </section>
+        ))}
+        {charges.length === 0 && (
+          <p className="py-8 text-center text-sm text-slate-500">
+            No charges yet. Add a row to start calculating.
+          </p>
+        )}
       </div>
       <datalist id="charge-suggestions">
         {suggestions.map((suggestion) => (

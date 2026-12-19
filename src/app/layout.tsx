@@ -18,6 +18,11 @@ export const metadata: Metadata = {
   title: "Shipping Quotation Manager | Team Leader Logistics",
   description:
     "Create, manage and share shipping quotations for Team Leader Logistics.",
+  icons: {
+    icon: "/logo.png",
+    shortcut: "/logo.png",
+    apple: "/logo.png",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
